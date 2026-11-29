@@ -20,7 +20,7 @@
 //!
 //! Input: CSV with header, columns learner (0-based int), cond (0-based int), cell (0-based int), y.
 //! Output (stdout): CSV parameter, estimate, se [, boot_se, boot_lo, boot_hi, boot_ok], then a line "#loglik,<value>".
-//! Usage: mels_quad <input.csv> [--no-gamma] [--boot B] [--seed S]
+//! Usage: mels_quad <input.csv> [--no-gamma] [--boot B] [--seed S] [--draw-file F --draws a:b]
 //!
 //! Eliot R. Weinstein
 //! eliotw@uchicago.edu
@@ -269,6 +269,40 @@ fn main() {
             let (pb, fb) = fit(&mb, p.clone());
             if fb.is_finite() { Some(pb) } else { None }
         }).collect();
+    }
+    // resumable bootstrap (added 29 November 2026): with --draw-file F --draws a:b, fit draws a..b-1 of the same
+    // sequence of resamples as --boot (draw i is the i-th resample from the seed, whatever the range), append one line
+    // per draw to F ("draw,ok,<parameters>", alpha on the reported scale), skip draws already in F, and print nothing
+    // else. Combine the lines with mels_boot_summary.py.
+    if let Some(i) = args.iter().position(|a| a == "--draw-file") {
+        let file = &args[i + 1];
+        let range = args.iter().position(|a| a == "--draws").map(|j| args[j + 1].clone()).expect("--draws a:b");
+        let (a, b): (usize, usize) = { let v: Vec<usize> = range.split(':').map(|x| x.parse().unwrap()).collect(); (v[0], v[1]) };
+        let done: std::collections::HashSet<usize> = std::fs::read_to_string(file).unwrap_or_default().lines()
+            .filter_map(|l| l.split(',').next().and_then(|x| x.parse().ok())).collect();
+        let mut rng = Xoshiro256PlusPlus::seed_from_u64(seed);
+        let draws: Vec<Vec<usize>> = (0..b).map(|_| (0..nc).map(|_| rng.gen_range(0..nc)).collect()).collect();
+        let nm = names(&m);
+        if !std::path::Path::new(file).exists() {
+            std::fs::write(file, format!("draw,ok,{}\n", nm.join(","))).unwrap();
+        }
+        for (di, d) in draws.iter().enumerate().skip(a) {
+            if done.contains(&di) { continue; }
+            let t0 = std::time::Instant::now();
+            let mut cs = Vec::new();
+            for (newk, &k) in d.iter().enumerate() {
+                for c in cells.iter().filter(|c| c.cond == k) { let mut c2 = c.clone(); c2.cond = newk; cs.push(c2); }
+            }
+            let mb = Model::new(cs, nl, nc, gamma);
+            let (mut pb, fb) = fit(&mb, p.clone());
+            for l in 0..m.nl { let j = m.idx_alpha(l); pb[j] = alpha_eff(pb[j]).0; }
+            let line = format!("{},{},{}\n", di, if fb.is_finite() { 1 } else { 0 },
+                               pb.iter().map(|x| format!("{:e}", x)).collect::<Vec<_>>().join(","));
+            use std::io::Write;
+            let mut h = std::fs::OpenOptions::new().append(true).open(file).unwrap(); h.write_all(line.as_bytes()).unwrap();
+            eprintln!("draw {} done in {:.0} s (objective {:.3})", di, t0.elapsed().as_secs_f64(), fb);
+        }
+        return;
     }
     let nm = names(&m);
     // report the between-cell log variances on the scale used (alpha_eff), with delta-method SEs
