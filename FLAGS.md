@@ -539,8 +539,8 @@
     0.010-0.084 and the scale contrasts 0.08-0.39; tau's ordering is clear at the extremes (nnet +2.10, cart +1.60,
     xgb_default +1.47 above the mean; lasso, enet and ridge about -1.1 below) and not in the middle (gam, rf,
     catboost, lightgbm_tuned within 0.4 of the mean, intervals crossing zero for gam and catboost).
-    (d) Possible problems. The percentile intervals rest on 100 draws, so their ends are rough (about +-0.2 in the
-    percentile's position). The condition bootstrap treats the conditions as exchangeable draws from a population
+    (d) Possible problems. The percentile intervals rest on 100 draws, so their ends are rough (each end is about the
+    third-smallest or third-largest draw). The condition bootstrap treats the conditions as exchangeable draws from a population
     of conditions; they were designed, not sampled, so these SEs answer "how much would the estimates move with
     another set of conditions like these", which is the question for comparing learners across settings but not for
     these particular settings.
