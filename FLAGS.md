@@ -1,4 +1,4 @@
-# Flags and open questions (IRT evaluation of ML pipelines, 11 November 2026; items 12-17 added later that day, 18-21 on 12 November, 22-23 on 13 November, and the first TabPFN check results in 21 later that day; the second and third phases of that check in 21 on 14 November, and (f)-(i) of 21 on 15 November; 24-26 on 16 November, (j) of 21 on 17 November, 27-29 on 18 November, and 30 on 24 November)
+# Flags and open questions (IRT evaluation of ML pipelines, 11 November 2026; items 12-17 added later that day, 18-21 on 12 November, 22-23 on 13 November, and the first TabPFN check results in 21 later that day; the second and third phases of that check in 21 on 14 November, and (f)-(i) of 21 on 15 November; 24-26 on 16 November, (j) of 21 on 17 November, 27-29 on 18 November, 30 on 24 November, and 31 on 29 November)
 
 1. **Thresholds are arbitrary.** Signal R^2 >= 0.8, AUC excess >= 90% of the oracle's, within 0.01 of the
    best learner on real data (0.02 for spending), calibration slope in [0.8, 1.25] and means within
@@ -521,3 +521,26 @@
     chance; the two runs are not paired.
     (f) Not done: a bifactor version for the new learner (29(f)); and the same comparison on the full (not
     leave-one-out) calibration.
+31. **Condition-bootstrap SEs for mels_quad's location-scale fit (29 November; `rust/mels_quad`, mels_boot_summary.py;
+    output/mels_quad_condition_bootstrap.csv).** This does 26(c)'s first open item. The model is 26(b)'s (condition
+    variance effects gamma_c), fitted to the 19 learners. Conditions were resampled with replacement 100 times (each
+    draw a full exact-ML fit, about 4-9 minutes on one thread; all 100 converged). The draws were run on 29
+    November, after the workspace was lost, from the saved fit and draw files; the summary script is unchanged.
+    (a) The Hessian SEs are too small for the between-cell log variances: bootstrap SE over Hessian SE 1.1-3.4 for
+    the 16 learners away from the boundary (glm 0.63 against 0.27, nnet 0.77 against 0.30, xgb_default 1.01 against
+    0.29, bart 1.82 against 0.87), and 3.8 for log sigma_omega (0.110 against 0.029). The Hessian treats the
+    conditions as fixed; resampling them adds the conditions' own variability, which dominates.
+    (b) The three boundary alphas (xgb_tuned, lightgbm_tuned, catboost_tuned) stay at the boundary in every draw
+    (2.5th-97.5th percentiles within about -17.4 to -12.6), so their Hessian SEs of 4-5 mean nothing and their
+    bootstrap SEs (0.25-0.99) describe the floor, not uncertainty about a variance; report them as "at the
+    boundary" (a variance indistinguishable from zero), and the profile likelihood (26(c)) is still not done.
+    (c) Learner contrasts (beta_l and tau_l minus their means over learners; the reference condition changes from
+    draw to draw, so the raw beta_l and tau_l are not summarized): the location contrasts have bootstrap SEs of
+    0.010-0.084 and the scale contrasts 0.08-0.39; tau's ordering is clear at the extremes (nnet +2.10, cart +1.60,
+    xgb_default +1.47 above the mean; lasso, enet and ridge about -1.1 below) and not in the middle (gam, rf,
+    catboost, lightgbm_tuned within 0.4 of the mean, intervals crossing zero for gam and catboost).
+    (d) Possible problems. The percentile intervals rest on 100 draws, so their ends are rough (about +-0.2 in the
+    percentile's position). The condition bootstrap treats the conditions as exchangeable draws from a population
+    of conditions; they were designed, not sampled, so these SEs answer "how much would the estimates move with
+    another set of conditions like these", which is the question for comparing learners across settings but not for
+    these particular settings.
