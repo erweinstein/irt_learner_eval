@@ -153,3 +153,9 @@ Added on 18 November (FLAGS.md 27-29):
 | `output/v21/cat_stop_*.csv` | adaptive tests with a posterior-SD stopping rule; coverage of the proportion met |
 | `output/v21/online_cat_*.csv` | adaptive tests that estimate the new learner's own slope (online calibration) |
 | `FLAGS.md` | possible problems and open questions |
+
+## License
+
+No license yet. This is a work in progress, and until a license is added all rights are reserved: you are welcome
+to read the code, but please ask (eliotw@uchicago.edu) before reusing it. The Rust crate in `rust/mels_quad` is
+the exception: it is licensed MIT OR Apache-2.0 (its `LICENSE-MIT` and `LICENSE-APACHE`).
